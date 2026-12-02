@@ -1016,7 +1016,7 @@ class TestPersistResults:
     ) -> None:
         """Test the counted person IDs are written to cohort, linked to a new cohort_definition."""
         if not db_client.supports_persist_results:
-            pytest.skip("Persisting results is not supported by this DB client (e.g. Snowflake, read-only DuckDB)")
+            pytest.skip("Persisting results is not supported by this DB client (e.g. Snowflake, DuckDB)")
 
         availability_solver = AvailabilitySolver(db_client, availability_query)
         modifiers = results_modifiers(low_number_suppression_threshold=0, rounding_target=0)

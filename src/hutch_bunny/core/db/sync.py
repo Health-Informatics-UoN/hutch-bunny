@@ -76,7 +76,7 @@ class SyncDBClient(BaseDBClient):
             "observation",
             "drug_exposure",
         }
-        if settings.PERSIST_RESULTS_ENABLED:
+        if settings.PERSIST_RESULTS_ENABLED and self.supports_persist_results:
             required_tables |= {"cohort", "cohort_definition"}
 
         # Get both tables and views and combine

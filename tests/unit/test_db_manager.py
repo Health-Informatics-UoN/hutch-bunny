@@ -251,11 +251,11 @@ def test_check_indexes_exist_missing_indexes(
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("read_only", [True, False])
-def test_duckdb_client_read_only_controls_persist_results(
-    mock_inspector: MagicMock, read_only: bool
+@pytest.mark.parametrize("persist_results_enabled", [True, False])
+def test_duckdb_client_is_read_only_and_never_persists_results(
+    mock_inspector: MagicMock, persist_results_enabled: bool
 ) -> None:
-    """Test DuckDB opens writable, and supports persisting results, only when not read-only."""
+    """Test DuckDB is always opened read-only and never persists results, even when enabled."""
     # Arrange
     mock_inspector.get_table_names.return_value = [
         "concept",
@@ -271,38 +271,7 @@ def test_duckdb_client_read_only_controls_persist_results(
     with (
         patch("hutch_bunny.core.db.duckdb.create_engine") as mock_create_engine,
         patch("hutch_bunny.core.db.duckdb.inspect", return_value=mock_inspector),
-    ):
-        db_client = DuckDBClient(
-            path_to_db="/data/omop.duckdb",
-            duckdb_memory_limit="1000mb",
-            duckdb_temp_directory="/tmp",
-            read_only=read_only,
-        )
-
-    # Assert
-    connect_args = mock_create_engine.call_args.kwargs["connect_args"]
-    assert connect_args["read_only"] is read_only
-    assert db_client.supports_persist_results is not read_only
-
-
-@pytest.mark.unit
-def test_duckdb_client_read_only_by_default(mock_inspector: MagicMock) -> None:
-    """Test DuckDB is opened read-only unless asked otherwise."""
-    # Arrange
-    mock_inspector.get_table_names.return_value = [
-        "concept",
-        "person",
-        "measurement",
-        "condition_occurrence",
-        "observation",
-        "drug_exposure",
-    ]
-    mock_inspector.get_view_names.return_value = []
-
-    # Act
-    with (
-        patch("hutch_bunny.core.db.duckdb.create_engine") as mock_create_engine,
-        patch("hutch_bunny.core.db.duckdb.inspect", return_value=mock_inspector),
+        patch("hutch_bunny.core.db.sync.settings.PERSIST_RESULTS_ENABLED", persist_results_enabled),
     ):
         db_client = DuckDBClient(
             path_to_db="/data/omop.duckdb",

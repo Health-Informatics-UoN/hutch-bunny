@@ -129,7 +129,7 @@ def test_log_cohort_stats_logs_counts_when_persist_results_enabled(db_client: Ba
     counts in the cohort tables, when PERSIST_RESULTS_ENABLED is set.
     """
     if not db_client.supports_persist_results:
-        pytest.skip("Persisting results is not supported by this DB client (e.g. Snowflake, read-only DuckDB)")
+        pytest.skip("Persisting results is not supported by this DB client (e.g. Snowflake, DuckDB)")
 
     with db_client.engine.connect() as conn:
         definitions = conn.execute(select(func.count()).select_from(CohortDefinition)).scalar_one()
