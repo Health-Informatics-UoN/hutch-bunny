@@ -282,3 +282,27 @@ def test_duckdb_client_is_read_only_and_never_persists_results(
     # Assert
     assert mock_create_engine.call_args.kwargs["connect_args"]["read_only"] is True
     assert db_client.supports_persist_results is False
+
+
+@pytest.mark.unit
+def test_get_db_client_warns_persist_results_ignored_for_duckdb() -> None:
+    """Test choosing DuckDB with PERSIST_RESULTS_ENABLED warns that it will be ignored."""
+    # Arrange
+    from hutch_bunny.core.db import get_db_client
+
+    # Act
+    with (
+        patch("hutch_bunny.core.db.settings.DATASOURCE_USE_TRINO", False),
+        patch("hutch_bunny.core.db.settings.DATASOURCE_USE_AZURE_MANAGED_IDENTITY", False),
+        patch("hutch_bunny.core.db.settings.DATASOURCE_DB_DRIVERNAME", "duckdb"),
+        patch("hutch_bunny.core.db.settings.PERSIST_RESULTS_ENABLED", True),
+        patch("hutch_bunny.core.db._create_duckdb_client") as mock_create_duckdb_client,
+        patch("hutch_bunny.core.db.logger") as mock_logger,
+    ):
+        db_client = get_db_client()
+
+    # Assert
+    assert db_client is mock_create_duckdb_client.return_value
+    mock_logger.warning.assert_called_once_with(
+        "PERSIST_RESULTS_ENABLED is not supported for DuckDB and will be ignored"
+    )
