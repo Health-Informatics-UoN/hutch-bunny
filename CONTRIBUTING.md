@@ -71,6 +71,7 @@ uv run pytest -s tests/
 
 Bunny opens the DuckDB file read-only; host, port, database, username and password settings are not needed.
 
+CI runs the full suite against a matrix of Postgres (15–19), SQL Server (2022, 2025) and DuckDB. Postgres 14 and SQL Server 2019 are no longer tested. If you're changing anything in `core/db/` or `core/solvers/`, keep all three dialects in mind — a change that works on Postgres can still fail on SQL Server or DuckDB (and vice versa).
 Snowflake has no test instance, so it is tested against the same DuckDB file. [`fakesnow`](https://github.com/tekumara/fakesnow) emulates Snowflake on DuckDB, and the tests copy the DuckDB test data into it. With `TEST_USE_FAKESNOW=true` the `db_client` fixture becomes a Snowflake client on fakesnow, so the integration tests run against Snowflake SQL, and `tests/integration/test_snowflake_fakesnow.py` checks each sample query gives the same answer on Snowflake as on DuckDB, with and without rounding and low number suppression:
 
 ```bash
