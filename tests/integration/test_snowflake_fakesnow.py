@@ -49,6 +49,23 @@ def omop_tables_enabled() -> Iterator[None]:
         yield
 
 
+@pytest.fixture
+def cache_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disable the distribution cache, whose key ignores the database, so each client really runs the query."""
+    # execute_query builds its own Settings, so set the environment rather than patching
+    monkeypatch.setenv("CACHE_ENABLED", "false")
+
+
+def sort_file_rows(query_result: dict[str, Any]) -> dict[str, Any]:
+    """Sort the data rows of each result file (keeping the header first), as row order isn't defined."""
+    files = [
+        {**f, "file_data": "\n".join([header, *sorted(rows)])}
+        for f in query_result.get("files", [])
+        for header, *rows in [f["file_data"].rstrip("\n").split("\n")]
+    ]
+    return {**query_result, "files": files}
+
+
 @pytest.mark.integration
 def test_snowflake_client_connects_to_fakesnow(fakesnow_client: SnowflakeDBClient) -> None:
     """Test the Snowflake client connects, builds Snowflake SQL and finds the OMOP tables."""
@@ -63,6 +80,7 @@ def test_snowflake_query_matches_duckdb(
     fakesnow_client: SnowflakeDBClient,
     duckdb_client: BaseDBClient,
     omop_tables_enabled: None,
+    cache_disabled: None,
     query_file: Path,
     modifiers_name: str,
 ) -> None:
@@ -82,4 +100,5 @@ def test_snowflake_query_matches_duckdb(
 
     # Assert
     assert snowflake_result["status"] == "ok"
-    assert snowflake_result["queryResult"] == duckdb_result["queryResult"]
+    # Distribution queries don't order their rows, so compare them in any order
+    assert sort_file_rows(snowflake_result["queryResult"]) == sort_file_rows(duckdb_result["queryResult"])
