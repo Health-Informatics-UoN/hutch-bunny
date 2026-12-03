@@ -28,15 +28,8 @@ USE_FAKESNOW = os.environ.get("TEST_USE_FAKESNOW", "").lower() == "true"
 FAKESNOW_DATABASE = "OMOP"
 FAKESNOW_SCHEMA = "CDM"
 
-# fakesnow wraps a query in DESCRIBE to get its result columns, and can't parse DESCRIBE
-# of a query that starts with a bracketed set operation. Real Snowflake is unaffected,
-# and Bunny's full queries wrap these in a count so aren't affected either.
-FAKESNOW_DESCRIBE_SET_OP = "fakesnow can't DESCRIBE a query starting with a bracketed INTERSECT/UNION"
-FAKESNOW_XFAIL = {
-    "tests/integration/test_availability_solver_integration.py::TestBuildGroupQuery::test_multiple_omop_rules_and": FAKESNOW_DESCRIBE_SET_OP,
-    "tests/integration/test_availability_solver_integration.py::TestBuildGroupQuery::test_complex_mixed_rules": FAKESNOW_DESCRIBE_SET_OP,
-    "tests/integration/test_availability_solver_integration.py::TestBuildGroupQuery::test_group_with_time_constraints": FAKESNOW_DESCRIBE_SET_OP,
-}
+# Tests fakesnow can't run, mapped to the reason, marked as expected failures
+FAKESNOW_XFAIL: dict[str, str] = {}
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
