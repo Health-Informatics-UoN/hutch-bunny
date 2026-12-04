@@ -93,25 +93,36 @@ class AvailabilitySolver():
             person_ids_query = self._construct_person_ids_query(group_queries)
             persist_results = settings.PERSIST_RESULTS_ENABLED and self.db_client.supports_persist_results
 
-            try:
-                if persist_results:
+            count_source: Union[Select[Tuple[int]], CompoundSelect[Tuple[int]]] = person_ids_query
+            if persist_results:
+                try:
                     # Store the matching person IDs, then count what was stored so the
                     # returned count always matches the persisted cohort.
                     cohort_definition_id = self._write_cohort(con, person_ids_query)
-                    count_source: Union[Select[Tuple[int]], CompoundSelect[Tuple[int]]] = select(
-                        Cohort.subject_id
-                    ).where(Cohort.cohort_definition_id == cohort_definition_id)
-                else:
-                    count_source = person_ids_query
+                    count_source = select(Cohort.subject_id).where(
+                        Cohort.cohort_definition_id == cohort_definition_id
+                    )
+                except Exception as e:
+                    # Don't let a failed write fail the query: roll back (an error leaves
+                    # the transaction aborted on some databases) and count without persisting
+                    con.rollback()
+                    logger.warning(f"Unable to persist results, returning the count without them: {e}")
+                    persist_results = False
 
+            try:
                 final_query = self._construct_count_query(count_source, rounding, low_number)
                 output = con.execute(final_query).fetchone()
                 count = int(output[0]) if output is not None else 0
-
-                if persist_results:
-                    con.commit()
             except Exception as e:
                 logger.error(str(e))
+            else:
+                if persist_results:
+                    try:
+                        con.commit()
+                    except Exception as e:
+                        # The count came from the same person IDs, so it still stands
+                        con.rollback()
+                        logger.warning(f"Unable to persist results, returning the count without them: {e}")
 
         return apply_filters(count, results_modifiers)
 

@@ -3,7 +3,8 @@ from collections.abc import Iterator
 from unittest.mock import Mock, patch
 from datetime import date, datetime
 import pytest 
-from sqlalchemy import select, cast, delete, func, Integer
+from sqlalchemy import select, cast, delete, func, text, Integer
+from sqlalchemy.engine import Connection
 
 from hutch_bunny.core.rquest_models.rule import Rule
 from hutch_bunny.core.rquest_models.group import Group
@@ -1094,3 +1095,77 @@ class TestPersistResults:
 
         assert written == 0
         assert count == expected
+
+    @pytest.mark.usefixtures("cleanup_cohort")
+    def test_persist_results_write_failure_still_returns_count(
+        self, db_client: SyncDBClient, availability_query: AvailabilityQuery
+    ) -> None:
+        """Test a failed write is rolled back and the count is still returned, without persisting."""
+        if not db_client.supports_persist_results:
+            pytest.skip("Persisting results is not supported by this DB client (e.g. Snowflake, DuckDB)")
+
+        availability_solver = AvailabilitySolver(db_client, availability_query)
+        modifiers = results_modifiers(low_number_suppression_threshold=0, rounding_target=0)
+        write_cohort = availability_solver._write_cohort
+
+        def write_cohort_then_fail(con: Connection, person_ids_query: object) -> int:
+            # Write the cohort, then hit a real database error, which leaves the
+            # transaction aborted on Postgres, so the count only works after a rollback
+            write_cohort(con, person_ids_query)  # type: ignore[arg-type]
+            con.execute(text("SELECT * FROM table_that_does_not_exist"))
+            return 0
+
+        with (
+            patch("hutch_bunny.core.solvers.availability_solver.settings.PERSIST_RESULTS_ENABLED", True),
+            patch.object(availability_solver, "_write_cohort", side_effect=write_cohort_then_fail),
+            patch("hutch_bunny.core.solvers.availability_solver.logger") as mock_logger,
+        ):
+            count = availability_solver.solve_query(modifiers)
+
+        with db_client.engine.connect() as conn:
+            written = conn.execute(
+                select(func.count()).select_from(CohortDefinition).where(
+                    CohortDefinition.cohort_definition_name == availability_query.uuid
+                )
+            ).scalar_one()
+            expected = conn.execute(
+                select(func.count()).select_from(Person).where(Person.gender_concept_id == 8507)
+            ).scalar_one()
+
+        assert written == 0
+        assert count == expected
+        mock_logger.warning.assert_called_once()
+        assert "Unable to persist results" in mock_logger.warning.call_args[0][0]
+
+    @pytest.mark.usefixtures("cleanup_cohort")
+    def test_persist_results_commit_failure_still_returns_count(
+        self, db_client: SyncDBClient, availability_query: AvailabilityQuery
+    ) -> None:
+        """Test a failed commit is rolled back and the count is still returned, without persisting."""
+        if not db_client.supports_persist_results:
+            pytest.skip("Persisting results is not supported by this DB client (e.g. Snowflake, DuckDB)")
+
+        availability_solver = AvailabilitySolver(db_client, availability_query)
+        modifiers = results_modifiers(low_number_suppression_threshold=0, rounding_target=0)
+
+        with (
+            patch("hutch_bunny.core.solvers.availability_solver.settings.PERSIST_RESULTS_ENABLED", True),
+            patch.object(Connection, "commit", side_effect=RuntimeError("commit failed")),
+            patch("hutch_bunny.core.solvers.availability_solver.logger") as mock_logger,
+        ):
+            count = availability_solver.solve_query(modifiers)
+
+        with db_client.engine.connect() as conn:
+            written = conn.execute(
+                select(func.count()).select_from(CohortDefinition).where(
+                    CohortDefinition.cohort_definition_name == availability_query.uuid
+                )
+            ).scalar_one()
+            expected = conn.execute(
+                select(func.count()).select_from(Person).where(Person.gender_concept_id == 8507)
+            ).scalar_one()
+
+        assert written == 0
+        assert count == expected
+        mock_logger.warning.assert_called_once()
+        assert "commit failed" in mock_logger.warning.call_args[0][0]
