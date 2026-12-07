@@ -3,6 +3,10 @@ from .sync import SyncDBClient
 
 
 class DuckDBClient(SyncDBClient):
+    # Writing cohorts needs a writable connection, which takes an exclusive lock on
+    # the file, so DuckDB is always opened read-only and results are never persisted
+    supports_persist_results = False
+
     def __init__(
         self,
         path_to_db: str,
@@ -20,7 +24,6 @@ class DuckDBClient(SyncDBClient):
         """
 
         self.schema = schema if schema is not None and len(schema) > 0 else None
-
         self._engine = create_engine("duckdb:///" + path_to_db, connect_args={
             'read_only': True,
             'config': {
@@ -37,3 +40,4 @@ class DuckDBClient(SyncDBClient):
         self._inspector = inspect(self._engine)
 
         self._check_tables_exist()
+        self._log_cohort_stats()
