@@ -221,3 +221,17 @@ def test_snowflake_settings_accepted_with_account() -> None:
         )
 
         assert settings.DATASOURCE_DB_ACCOUNT == "sf_account"
+
+@pytest.mark.unit
+def test_persist_results_disabled_by_default() -> None:
+    with patch.dict("os.environ", {}, clear=True):
+        settings = Settings(
+            DATASOURCE_DB_PASSWORD="db_secret",
+            DATASOURCE_DB_HOST="localhost",
+            DATASOURCE_DB_PORT=5432,
+            DATASOURCE_DB_SCHEMA="public",
+            DATASOURCE_DB_DATABASE="test_db",
+        )
+
+        assert settings.PERSIST_RESULTS_ENABLED is False
+

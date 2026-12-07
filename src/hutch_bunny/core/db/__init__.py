@@ -160,8 +160,16 @@ def get_db_client() -> BaseDBClient:
         elif settings.DATASOURCE_USE_AZURE_MANAGED_IDENTITY:
             return _create_azure_client()
         elif settings.DATASOURCE_DB_DRIVERNAME == "duckdb":
+            if settings.PERSIST_RESULTS_ENABLED:
+                logger.warning(
+                    "PERSIST_RESULTS_ENABLED is not supported for DuckDB and will be ignored"
+                )
             return _create_duckdb_client()
         elif settings.DATASOURCE_USE_SNOWFLAKE:
+            if settings.PERSIST_RESULTS_ENABLED:
+                logger.warning(
+                    "PERSIST_RESULTS_ENABLED is not supported for Snowflake and will be ignored"
+                )
             return _create_snowflake_client()
         else:
             return _create_sync_client()
