@@ -222,6 +222,7 @@ def test_snowflake_settings_accepted_with_account() -> None:
 
         assert settings.DATASOURCE_DB_ACCOUNT == "sf_account"
 
+
 @pytest.mark.unit
 def test_persist_results_disabled_by_default() -> None:
     with patch.dict("os.environ", {}, clear=True):

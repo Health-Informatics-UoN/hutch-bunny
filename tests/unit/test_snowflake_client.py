@@ -165,6 +165,7 @@ def test_failure_listing_tables_raises(fake_snowflake: None) -> None:
 
     assert "insufficient privileges" in str(exc_info.value)
 
+
 @pytest.mark.unit
 def test_execute_and_fetch(fake_snowflake: None) -> None:
     client = make_client(password="fake_password")
