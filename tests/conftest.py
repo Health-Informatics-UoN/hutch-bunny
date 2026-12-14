@@ -33,6 +33,13 @@ FAKESNOW_SCHEMA = "CDM"
 FAKESNOW_XFAIL: dict[str, str] = {}
 
 
+def pytest_report_header() -> str:
+    """Show at the top of the test output which database the tests run against."""
+    if USE_FAKESNOW:
+        return "database: Snowflake via fakesnow (TEST_USE_FAKESNOW=true)"
+    return f"database: {settings.DATASOURCE_DB_DRIVERNAME}"
+
+
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     if not USE_FAKESNOW:
         return

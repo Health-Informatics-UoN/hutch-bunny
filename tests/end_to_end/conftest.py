@@ -1,3 +1,20 @@
+"""
+The end-to-end tests run the Bunny CLI in a subprocess, the way it runs in production.
+
+On Postgres, SQL Server and DuckDB, the CLI finds the database from the same settings as
+the tests. On Snowflake (TEST_USE_FAKESNOW=true) there is no real database, so three
+pieces point each CLI run at fakesnow, which emulates Snowflake on DuckDB:
+
+1. `fakesnow_cli_environment` (below) puts the Snowflake settings in the environment,
+   which every CLI subprocess inherits.
+2. `CLI_COMMAND` (cli_command.py), which every test uses to start the CLI, starts
+   run_cli_on_fakesnow.py instead of `python -m hutch_bunny.cli`.
+3. run_cli_on_fakesnow.py patches the Snowflake connector to use fakesnow and then runs
+   the normal CLI, so everything above the connector is the real Snowflake code path.
+
+The tests themselves don't change: they assert the same expected results on every database.
+"""
+
 import shutil
 from pathlib import Path
 from typing import Iterator

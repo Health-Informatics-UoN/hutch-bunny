@@ -71,7 +71,7 @@ uv run pytest -s tests/
 
 Bunny opens the DuckDB file read-only; host, port, database, username and password settings are not needed.
 
-Snowflake has no test instance, so it is tested against the same DuckDB file. [`fakesnow`](https://github.com/tekumara/fakesnow) emulates Snowflake on DuckDB, and the tests copy the DuckDB test data into it. With `TEST_USE_FAKESNOW=true` the `db_client` fixture becomes a Snowflake client on fakesnow, so the integration tests run against Snowflake SQL, and the end-to-end tests run the CLI against it through `tests/end_to_end/fakesnow_cli.py` (fakesnow patches the Snowflake connector in memory, so it has to be applied inside each CLI subprocess). Both use the same expected results as the other databases:
+Snowflake has no test instance, so it is tested against the same DuckDB file. [`fakesnow`](https://github.com/tekumara/fakesnow) emulates Snowflake on DuckDB, and the tests copy the DuckDB test data into it. With `TEST_USE_FAKESNOW=true` the `db_client` fixture becomes a Snowflake client on fakesnow, so the integration tests run against Snowflake SQL, and the end-to-end tests run the CLI against it through `tests/end_to_end/run_cli_on_fakesnow.py` (fakesnow patches the Snowflake connector in memory, so it has to be applied inside each CLI subprocess; `tests/end_to_end/conftest.py` explains how it fits together). Both use the same expected results as the other databases:
 
 ```bash
 DATASOURCE_DB_DRIVERNAME=duckdb \
