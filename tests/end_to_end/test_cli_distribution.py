@@ -2,10 +2,10 @@ import subprocess
 import pytest
 import os
 import json
-import sys
 import base64
 from dataclasses import dataclass
 from typing import Dict, Any 
+from tests.end_to_end.cli_command import CLI_COMMAND
 
 
 @dataclass
@@ -193,9 +193,7 @@ def test_cli_distribution(test_case: DistributionTestCase) -> None:
     output_file_path = "tests/queries/distribution/output.json"
 
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body",
         test_case.json_file_path,
         "--modifiers",
@@ -240,9 +238,7 @@ def test_cli_distribution_inline(test_case: DistributionTestCase) -> None:
             query_json = json.dumps(json.load(f))
         
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body-json",
         query_json,
         "--modifiers",
@@ -283,9 +279,7 @@ def test_cli_distribution_with_no_encoding(test_case: DistributionTestCase) -> N
     output_file_path = "tests/queries/distribution/output.json"
 
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body",
         test_case.json_file_path,
         "--modifiers",

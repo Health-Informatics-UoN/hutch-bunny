@@ -1,7 +1,7 @@
 import subprocess
 import pytest
-import sys
 from dataclasses import dataclass
+from tests.end_to_end.cli_command import CLI_COMMAND
 
 
 @dataclass
@@ -39,9 +39,7 @@ def test_cli_icd(test_case: ICDTestCase) -> None:
     # Act
     result = subprocess.run(
         [
-            sys.executable,
-            "-m",
-            "hutch_bunny.cli",
+            *CLI_COMMAND,
             "--body",
             test_case.json_file_path,
             "--modifiers",

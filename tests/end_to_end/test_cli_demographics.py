@@ -3,9 +3,9 @@ from typing import Dict, Any
 import pytest
 import os
 import json
-import sys
 import base64
 from dataclasses import dataclass
+from tests.end_to_end.cli_command import CLI_COMMAND
 
 
 @dataclass
@@ -163,9 +163,7 @@ def test_cli_demographics(test_case: DemographicsTestCase) -> None:
 
     # Act
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body",
         test_case.json_file_path,
         "--modifiers",
@@ -216,9 +214,7 @@ def test_cli_demographics_inline(test_case: DemographicsTestCase) -> None:
             query_json = json.dumps(json.load(f))
         
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body-json",
         query_json,
         "--modifiers",
@@ -265,9 +261,7 @@ def test_cli_demographics_with_no_encoding(test_case: DemographicsTestCase) -> N
     output_file_path = "tests/queries/distribution/output.json"
 
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body",
         test_case.json_file_path,
         "--modifiers",

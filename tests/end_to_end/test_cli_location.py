@@ -2,8 +2,8 @@ import subprocess
 import pytest
 import os
 import json
-import sys
 from typing import Any
+from tests.end_to_end.cli_command import CLI_COMMAND
 
 LOCATION_QUERY_FILES = [
     "tests/queries/availability/location_geo_radius.json",
@@ -18,9 +18,7 @@ def _run_cli(
     env["OMOP_LOCATION_ENABLED"] = "true" if location_enabled else "false"
 
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body",
         json_file_path,
         "--modifiers",

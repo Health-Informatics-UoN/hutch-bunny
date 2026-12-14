@@ -215,8 +215,7 @@ jobs:
           DATASOURCE_DUCKDB_TEMP_DIRECTORY: ${{ runner.temp }}
         run: |
           set -e
-          # The fakesnow tests run in their own Snowflake job
-          uv run pytest tests --ignore=tests/integration/test_snowflake_fakesnow.py
+          uv run pytest tests
 
   run-tests-snowflake:
     name: Run Tests (Snowflake via fakesnow)
@@ -271,8 +270,8 @@ jobs:
         # runner context isn't available in job-level env
         env:
           DATASOURCE_DUCKDB_TEMP_DIRECTORY: ${{ runner.temp }}
-          # Makes the db_client fixture a Snowflake client running on fakesnow
+          # Makes the db_client fixture a Snowflake client running on fakesnow, and runs the CLI on it
           TEST_USE_FAKESNOW: true
         run: |
           set -e
-          uv run pytest tests/integration tests/unit/test_snowflake_client.py
+          uv run pytest tests/integration tests/end_to_end tests/unit/test_snowflake_client.py

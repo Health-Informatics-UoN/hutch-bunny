@@ -2,11 +2,11 @@ import subprocess
 import pytest
 import os
 import json
-import sys
 from tests.end_to_end.test_cases.availability_test_cases import (
     test_cases,
     AvailabilityTestCase,
 )
+from tests.end_to_end.cli_command import CLI_COMMAND
 
 
 @pytest.mark.end_to_end
@@ -31,9 +31,7 @@ def test_cli_availability(test_case: AvailabilityTestCase, input_method: str) ->
     # Act
     if input_method == "file":
         cmd = [
-            sys.executable,
-            "-m",
-            "hutch_bunny.cli",
+            *CLI_COMMAND,
             "--body",
             test_case.json_file_path,
             "--modifiers",
@@ -46,9 +44,7 @@ def test_cli_availability(test_case: AvailabilityTestCase, input_method: str) ->
             query_json = json.dumps(json.load(f))
         
         cmd = [
-            sys.executable,
-            "-m",
-            "hutch_bunny.cli",
+            *CLI_COMMAND,
             "--body-json",
             query_json,
             "--modifiers",

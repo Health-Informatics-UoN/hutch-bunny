@@ -2,8 +2,8 @@ import subprocess
 import pytest
 import os
 import json
-import sys
 from typing import Any
+from tests.end_to_end.cli_command import CLI_COMMAND
 
 DEATH_ANY_QUERY_FILE = "tests/queries/availability/death_any.json"
 DEATH_ALIVE_QUERY_FILE = "tests/queries/availability/death_alive.json"
@@ -17,9 +17,7 @@ def _run_cli(
     env["OMOP_DEATH_ENABLED"] = "true" if death_enabled else "false"
 
     cmd = [
-        sys.executable,
-        "-m",
-        "hutch_bunny.cli",
+        *CLI_COMMAND,
         "--body",
         json_file_path,
         "--modifiers",

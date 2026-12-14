@@ -71,14 +71,14 @@ uv run pytest -s tests/
 
 Bunny opens the DuckDB file read-only; host, port, database, username and password settings are not needed.
 
-Snowflake has no test instance, so it is tested against the same DuckDB file. [`fakesnow`](https://github.com/tekumara/fakesnow) emulates Snowflake on DuckDB, and the tests copy the DuckDB test data into it. With `TEST_USE_FAKESNOW=true` the `db_client` fixture becomes a Snowflake client on fakesnow, so the integration tests run against Snowflake SQL, and `tests/integration/test_snowflake_fakesnow.py` checks each sample query gives the same answer on Snowflake as on DuckDB, with and without rounding and low number suppression:
+Snowflake has no test instance, so it is tested against the same DuckDB file. [`fakesnow`](https://github.com/tekumara/fakesnow) emulates Snowflake on DuckDB, and the tests copy the DuckDB test data into it. With `TEST_USE_FAKESNOW=true` the `db_client` fixture becomes a Snowflake client on fakesnow, so the integration tests run against Snowflake SQL, and the end-to-end tests run the CLI against it through `tests/end_to_end/fakesnow_cli.py` (fakesnow patches the Snowflake connector in memory, so it has to be applied inside each CLI subprocess). Both use the same expected results as the other databases:
 
 ```bash
 DATASOURCE_DB_DRIVERNAME=duckdb \
 DATASOURCE_DUCKDB_PATH_TO_DB=./data/omop.duckdb \
 DATASOURCE_DB_SCHEMA=public \
 TEST_USE_FAKESNOW=true \
-uv run pytest tests/integration
+uv run pytest tests/integration tests/end_to_end
 ```
 
 fakesnow translates Snowflake SQL rather than running it, so this catches errors in how Bunny builds Snowflake queries but is not a substitute for testing against a real Snowflake account. Tests fakesnow can't run are marked as expected failures in `FAKESNOW_XFAIL` in `tests/conftest.py`.

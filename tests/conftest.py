@@ -22,7 +22,8 @@ from hutch_bunny.core.db import get_db_client
 
 settings = Settings()
 
-# Set by the Snowflake CI job: db_client becomes a Snowflake client running on fakesnow
+# Set by the Snowflake CI job: db_client becomes a Snowflake client running on fakesnow,
+# and the end-to-end tests run the CLI on it (see tests/end_to_end/conftest.py)
 USE_FAKESNOW = os.environ.get("TEST_USE_FAKESNOW", "").lower() == "true"
 
 FAKESNOW_DATABASE = "OMOP"
