@@ -104,24 +104,33 @@ def test_key_pair_auth_preferred_over_password(fake_snowflake: None, private_key
 
 
 @pytest.mark.unit
-def test_wrong_key_passphrase_raises(private_key_path: Path) -> None:
-    with pytest.raises(ValueError, match="passphrase may be incorrect"):
-        make_client(private_key_path=str(private_key_path), private_key_passphrase="wrong")
+@pytest.mark.parametrize(
+    ("key_file", "passphrase", "error", "message"),
+    [
+        ("encrypted", "wrong", ValueError, "passphrase may be incorrect"),
+        ("missing", "secret", FileNotFoundError, "Private key file not found"),
+        ("invalid", "secret", ValueError, "Error loading private key"),
+    ],
+    ids=["wrong-passphrase", "missing-file", "invalid-file"],
+)
+def test_bad_private_key_raises(
+    request: pytest.FixtureRequest,
+    tmp_path: Path,
+    key_file: str,
+    passphrase: str,
+    error: type[Exception],
+    message: str,
+) -> None:
+    if key_file == "encrypted":
+        key_path = request.getfixturevalue("private_key_path")
+    else:
+        key_path = tmp_path / "key.p8"
+        if key_file == "invalid":
+            key_path.write_text("not a private key")
 
+    with pytest.raises(error, match=message):
+        make_client(private_key_path=str(key_path), private_key_passphrase=passphrase)
 
-@pytest.mark.unit
-def test_missing_key_file_raises(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="Private key file not found"):
-        make_client(private_key_path=str(tmp_path / "missing.p8"), private_key_passphrase="secret")
-
-
-@pytest.mark.unit
-def test_invalid_key_file_raises(tmp_path: Path) -> None:
-    key_path = tmp_path / "not_a_key.p8"
-    key_path.write_text("not a private key")
-
-    with pytest.raises(ValueError, match="Error loading private key"):
-        make_client(private_key_path=str(key_path), private_key_passphrase="secret")
 
 @pytest.mark.unit
 def test_no_credentials_raises() -> None:
@@ -190,21 +199,24 @@ def test_create_snowflake_client_passes_settings() -> None:
         patch("hutch_bunny.core.db.settings.DATASOURCE_DB_SCHEMA", "CDM"),
         patch("hutch_bunny.core.db.settings.DATASOURCE_DB_SNOWFLAKE_WAREHOUSE", "sf_warehouse"),
         patch("hutch_bunny.core.db.settings.DATASOURCE_DB_SNOWFLAKE_ROLE", "sf_role"),
+        patch("hutch_bunny.core.db.settings.DATASOURCE_DB_PASSWORD", "sf_password"),
         patch("hutch_bunny.core.db.settings.DATASOURCE_PRIVATE_KEY_PATH", "/keys/key.p8"),
         patch("hutch_bunny.core.db.settings.DATASOURCE_PRIVATE_KEY_PASSPHRASE", "secret"),
         patch("hutch_bunny.core.db.SnowflakeDBClient") as mock_client,
     ):
         _create_snowflake_client()
 
-    kwargs = mock_client.call_args.kwargs
-    assert kwargs["username"] == "sf_user"
-    assert kwargs["account"] == "sf_account"
-    assert kwargs["database"] == "OMOP"
-    assert kwargs["schema"] == "CDM"
-    assert kwargs["warehouse"] == "sf_warehouse"
-    assert kwargs["role"] == "sf_role"
-    assert kwargs["private_key_path"] == "/keys/key.p8"
-    assert kwargs["private_key_passphrase"] == "secret"
+    assert mock_client.call_args.kwargs == {
+        "username": "sf_user",
+        "account": "sf_account",
+        "warehouse": "sf_warehouse",
+        "database": "OMOP",
+        "schema": "CDM",
+        "password": "sf_password",
+        "private_key_path": "/keys/key.p8",
+        "private_key_passphrase": "secret",
+        "role": "sf_role",
+    }
 
 
 @pytest.mark.unit

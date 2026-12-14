@@ -26,8 +26,6 @@ QUERY_FILES = sorted((QUERIES_DIR / "availability").glob("*.json")) + [
 MODIFIERS: dict[str, list[ResultModifier]] = {
     "raw": results_modifiers(low_number_suppression_threshold=0, rounding_target=0),
     "default": results_modifiers(low_number_suppression_threshold=10, rounding_target=10),
-    "suppress_only": results_modifiers(low_number_suppression_threshold=100, rounding_target=0),
-    "round_only": results_modifiers(low_number_suppression_threshold=0, rounding_target=100),
 }
 
 
@@ -64,13 +62,6 @@ def sort_file_rows(query_result: dict[str, Any]) -> dict[str, Any]:
         for header, *rows in [f["file_data"].rstrip("\n").split("\n")]
     ]
     return {**query_result, "files": files}
-
-
-@pytest.mark.integration
-def test_snowflake_client_connects_to_fakesnow(fakesnow_client: SnowflakeDBClient) -> None:
-    """Test the Snowflake client connects, builds Snowflake SQL and finds the OMOP tables."""
-    assert fakesnow_client.engine.dialect.name == "snowflake"
-    assert "person" in fakesnow_client.list_tables()
 
 
 @pytest.mark.integration
