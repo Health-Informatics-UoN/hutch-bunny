@@ -90,14 +90,6 @@ def fakesnow_db_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
             f'SELECT {select_list} FROM src."{settings.DATASOURCE_DB_SCHEMA}"."{table}"'
         )
 
-    # fakesnow doesn't implement Snowflake's HAVERSINE, which returns kilometres
-    con.execute(
-        f'CREATE MACRO "{FAKESNOW_SCHEMA}".haversine(lat1, lon1, lat2, lon2) AS '
-        "2 * 6371 * asin(sqrt("
-        "pow(sin(radians(lat2 - lat1) / 2), 2) + "
-        "cos(radians(lat1)) * cos(radians(lat2)) * pow(sin(radians(lon2 - lon1) / 2), 2)"
-        "))"
-    )
     con.close()
     return db_path
 
