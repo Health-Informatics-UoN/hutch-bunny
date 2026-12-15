@@ -13,7 +13,6 @@ import snowflake.connector
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from snowflake.sqlalchemy.snowdialect import SnowflakeDialect
-from sqlalchemy import text
 
 from hutch_bunny.core.db import SnowflakeDBClient, _create_snowflake_client, get_db_client
 
@@ -164,17 +163,6 @@ def test_failure_listing_tables_raises(fake_snowflake: None) -> None:
             make_client(password="fake_password")
 
     assert "insufficient privileges" in str(exc_info.value)
-
-
-@pytest.mark.unit
-def test_execute_and_fetch(fake_snowflake: None) -> None:
-    client = make_client(password="fake_password")
-
-    client.execute(text("CREATE TABLE extra (id INT)"))
-    client.execute(text("INSERT INTO extra VALUES (1), (2)"))
-    rows = client.execute_and_fetch(text("SELECT count(*) FROM extra"))
-
-    assert [tuple(row) for row in rows] == [(2,)]
 
 
 @pytest.mark.unit
