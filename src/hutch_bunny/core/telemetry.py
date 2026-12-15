@@ -81,7 +81,7 @@ def _setup_logging_integration(resource: Resource, settings: Settings) -> None:
     log_exporter = OTLPLogExporter(endpoint=settings.OTEL_EXPORTER_OTLP_ENDPOINT)
     log_provider.add_log_record_processor(BatchLogRecordProcessor(log_exporter))
 
-    otel_handler = LoggingHandler(logger_provider=log_provider)
+    otel_handler = LoggingHandler(logger_provider=log_provider, log_code_attributes=True)
     logger.addHandler(otel_handler)
 
 
