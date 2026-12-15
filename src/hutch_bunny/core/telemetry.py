@@ -8,7 +8,8 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
 from opentelemetry._logs import set_logger_provider
-from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+from opentelemetry.sdk._logs import LoggerProvider
+from opentelemetry.instrumentation.logging.handler import LoggingHandler
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.exporter.otlp.proto.grpc._log_exporter import OTLPLogExporter
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
@@ -80,7 +81,7 @@ def _setup_logging_integration(resource: Resource, settings: Settings) -> None:
     log_exporter = OTLPLogExporter(endpoint=settings.OTEL_EXPORTER_OTLP_ENDPOINT)
     log_provider.add_log_record_processor(BatchLogRecordProcessor(log_exporter))
 
-    otel_handler = LoggingHandler(logger_provider=log_provider)
+    otel_handler = LoggingHandler(logger_provider=log_provider, log_code_attributes=True)
     logger.addHandler(otel_handler)
 
 
