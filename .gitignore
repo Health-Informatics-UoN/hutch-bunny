@@ -174,3 +174,6 @@ output.json
 
 # Local synthetic OMOP DuckDB file (see CONTRIBUTING.md)
 /data/
+
+# Local distribution query result cache (CACHE_DIR in .env)
+/bunny_cache/
