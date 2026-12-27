@@ -640,7 +640,8 @@ class PersonConstraintBuilder:
 
         current_year = datetime.now().year
         age = current_year - Person.year_of_birth
-        return [and_(age >= rule.min_value, age <= rule.max_value)]
+        age_constraint = and_(age >= rule.min_value, age <= rule.max_value)
+        return [~age_constraint if rule.operator == "!=" else age_constraint]
 
     def _build_age_constraint(self, rule: Rule) -> list[ColumnElement[bool]]:
         """

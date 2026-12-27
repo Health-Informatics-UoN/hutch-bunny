@@ -776,6 +776,120 @@ class TestPersonQueryConstraintBuilder:
         assert f">= {rule.min_value}" in compiled_sql
         assert f"<= {rule.max_value}" in compiled_sql
 
+    @pytest.mark.unit
+    def test_build_age_constraints_with_exclusion(
+        self,
+        builder: PersonConstraintBuilder,
+    ) -> None:
+        """Test age exclusion negates the range constraint."""
+        from hutch_bunny.core.rquest_models.rule import Rule
+
+        rule = Rule(
+            varname="AGE",
+            varcat="Person",
+            type_="NUM",
+            operator="!=",
+            value="18|65",
+        )
+
+        with patch(
+            "hutch_bunny.core.solvers.rule_query_builders.datetime"
+        ) as mock_datetime:
+            mock_datetime.now.return_value = datetime(2025, 8, 7, 12, 0, 0)
+            constraints = builder.build_constraints(rule, {})
+
+        assert len(constraints) == 1
+        compiled_sql = str(
+            constraints[0].compile(compile_kwargs={"literal_binds": True})
+        )
+        assert compiled_sql == (
+            "NOT (2025 - person.year_of_birth >= 18.0 "
+            "AND 2025 - person.year_of_birth <= 65.0)"
+        )
+
+    @pytest.mark.unit
+    def test_age_exclusion_filters_persons_outside_range(self) -> None:
+        """Test AGE exclusion returns persons outside the range in AvailabilitySolver."""
+        from sqlalchemy import create_engine
+
+        from hutch_bunny.core.results_modifiers import results_modifiers
+        from hutch_bunny.core.rquest_models.availability import AvailabilityQuery
+        from hutch_bunny.core.solvers.availability_solver import AvailabilitySolver
+
+        engine = create_engine("duckdb:///:memory:")
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "CREATE TABLE concept "
+                    "(concept_id INTEGER PRIMARY KEY, domain_id VARCHAR)"
+                )
+            )
+            conn.execute(
+                text(
+                    "CREATE TABLE person ("
+                    "person_id INTEGER PRIMARY KEY, "
+                    "gender_concept_id INTEGER, "
+                    "year_of_birth INTEGER, "
+                    "race_concept_id INTEGER, "
+                    "ethnicity_concept_id INTEGER"
+                    ")"
+                )
+            )
+            # In 2025, birth years map to ages 15, 20, 25, 30, 45
+            conn.execute(
+                text(
+                    "INSERT INTO person VALUES "
+                    "(1, 8507, 2010, 0, 0), "
+                    "(2, 8507, 2005, 0, 0), "
+                    "(3, 8507, 2000, 0, 0), "
+                    "(4, 8507, 1995, 0, 0), "
+                    "(5, 8507, 1980, 0, 0)"
+                )
+            )
+
+        db_client = Mock()
+        db_client.engine = engine
+
+        def run_query(oper: str) -> int:
+            query = AvailabilityQuery.model_validate(
+                {
+                    "cohort": {
+                        "groups": [
+                            {
+                                "rules": [
+                                    {
+                                        "varname": "AGE",
+                                        "varcat": "Person",
+                                        "type": "NUM",
+                                        "oper": oper,
+                                        "value": "20|30",
+                                    }
+                                ],
+                                "rules_oper": "AND",
+                            }
+                        ],
+                        "groups_oper": "AND",
+                    },
+                    "uuid": "test-uuid",
+                    "owner": "user1",
+                    "collection": "col1",
+                    "protocol_version": "v2",
+                    "char_salt": "salt",
+                }
+            )
+            solver = AvailabilitySolver(db_client, query)
+            with patch(
+                "hutch_bunny.core.solvers.rule_query_builders.datetime"
+            ) as mock_datetime:
+                mock_datetime.now.return_value = datetime(2025, 8, 7, 12, 0, 0)
+                return solver.solve_query(results_modifiers(0, 0))
+
+        try:
+            assert run_query("=") == 3
+            assert run_query("!=") == 2
+        finally:
+            engine.dispose()
+
     def test_build_age_constraints_none_values(self, builder: PersonConstraintBuilder) -> None:
         """Directly test _build_age_constraints with None values."""
         rule = Mock()
